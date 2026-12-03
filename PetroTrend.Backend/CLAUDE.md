@@ -23,6 +23,15 @@ Docker must be running for both `bootRun` and `test`:
 - Tests use Testcontainers (`TestcontainersConfiguration`, `mongo:latest`) via `@ServiceConnection`.
 - `TestPetroTrendApplication.main` runs the app locally against a Testcontainers MongoDB instead of compose.
 
+**Production runs a GraalVM native image, the tests run on the JVM.** The `Dockerfile` builds it with `nativeCompile` (Spring AOT + `native-image`, ~8 GB RAM, a few minutes). Code that passes `./gradlew build` can still fail only in the native image: reflection, dynamic proxies, classpath resources or `@Conditional`/profile logic that Spring AOT evaluates at build time. After touching serialization, Mongo mapping, new libraries or resources, check the image:
+
+```bash
+docker build -t petrotrend-backend:native .
+bash scripts/smoke-test.sh petrotrend-backend:native
+```
+
+CI runs the same smoke test on every PR and before pushing from `main`. Extend `scripts/smoke-test.sh` when adding an endpoint whose shape differs from the ones it covers; fix native gaps with a `RuntimeHintsRegistrar` for exactly the failing type.
+
 ## API surface
 
 `/api/fuelPrices` - `GET` (all), `GET /latest?fuelSymbols=` (defaults to `ON,PB95`), `GET /currentMonth`, `GET /range?from=&to=`, `GET /search`, `GET /{id}`, `POST`, `POST /batch` (several fuels at once, 200), `PUT /{id}`, `DELETE /{id}`, `DELETE /range?from=&to=` (bulk, 204).

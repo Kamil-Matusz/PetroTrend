@@ -167,12 +167,14 @@ Backend: JUnit 5 with AssertJ and Mockito, `@WebMvcTest` for controllers, Testco
 Everything runs from one workflow, `.github/workflows/ci.yml`. Two independent jobs gate every push
 and every PR to `main`: `backend` (`./gradlew build` on Temurin 25, test report uploaded as an
 artifact on failure) and `frontend` (`npm ci`, `npm run lint`, `npm run build` on Node 24). Each
-unlocks a delivery job: `docker` pushes the backend image to Docker Hub from `main` only, and
+unlocks a delivery job: `docker` builds the backend image on every PR and on `main`, but pushes it
+to Docker Hub from `main` only, and
 `deploy_frontend` ships the frontend to Static Web Apps - production from `main`, a preview
 environment from a PR.
 
-The `docker` job builds a GraalVM native image, and the tests above run on the JVM, so before
-pushing it runs `PetroTrend.Backend/scripts/smoke-test.sh` against the fresh image: a throwaway
+The `docker` job builds a GraalVM native image, and the tests above run on the JVM, so it runs
+`PetroTrend.Backend/scripts/smoke-test.sh` against the fresh image - on a PR as a gate, on `main`
+before pushing that same image (it is built once, not rebuilt for the push): a throwaway
 `mongo:8`, then a create, `/latest`, `/search`, a rejected invalid body, `/v3/api-docs` and
 `/scalar`. A native image can build cleanly and still fail at runtime on missing reflection
 metadata, which only this catches. Run it locally the same way:
@@ -182,7 +184,9 @@ docker build -t petrotrend-backend:native PetroTrend.Backend
 bash PetroTrend.Backend/scripts/smoke-test.sh petrotrend-backend:native
 ```
 
-The native build needs about 8 GB of RAM in Docker.
+The native build needs about 8 GB of RAM in Docker. Both base images in the `Dockerfile` are pinned
+by digest, and `.github/dependabot.yml` opens a weekly PR when either moves - that PR runs the
+smoke test like any other.
 
 ## Deployment
 

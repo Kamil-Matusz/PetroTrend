@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # The Dockerfile pins its base images by digest; this keeps those digests from going stale.
+  - package-ecosystem: docker
+    directory: /PetroTrend.Backend
+    schedule:
+      interval: weekly

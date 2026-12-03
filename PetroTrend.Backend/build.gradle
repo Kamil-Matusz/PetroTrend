@@ -61,7 +61,9 @@ graalvmNative {
 	binaries {
 		main {
 			// Links everything but glibc statically, so the image runs on distroless/base.
-			buildArgs.add('-H:+StaticExecutableWithDynamicLibC')
+			buildArgs.add('--static-nolibc')
+			// The default target (x86-64-v3) needs AVX2; this runs on any x86-64 host Azure schedules.
+			buildArgs.add('-march=compatibility')
 		}
 	}
 }
