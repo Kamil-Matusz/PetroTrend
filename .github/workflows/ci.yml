@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: gradle
 
       - name: Build and test
@@ -71,6 +71,7 @@ jobs:
     needs: backend
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -89,6 +90,20 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha
+
+      # A native image can build cleanly and still fail at runtime, so it is run before it is pushed.
+      - name: Build for smoke test
+        uses: docker/build-push-action@v7
+        with:
+          context: PetroTrend.Backend
+          load: true
+          push: false
+          tags: petrotrend-backend:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: bash PetroTrend.Backend/scripts/smoke-test.sh petrotrend-backend:smoke
 
       - name: Build and push
         uses: docker/build-push-action@v7

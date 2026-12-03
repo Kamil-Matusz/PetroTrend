@@ -12,12 +12,12 @@ The repository holds two independent projects:
 
 | Directory | What it is | Stack |
 |---|---|---|
-| `PetroTrend.Backend` | REST API and data layer | Java 21, Spring Boot 4.1.1, MongoDB, Gradle 9.7.1 |
+| `PetroTrend.Backend` | REST API and data layer | Java 25, Spring Boot 4.1.1, MongoDB, Gradle 9.7.1 |
 | `PetroTrend.Frontend` | User interface | React 19, TypeScript, Vite 8, react-router, recharts |
 
 ## Requirements
 
-- **JDK 21** (the backend uses a Gradle toolchain)
+- **JDK 25** (the backend uses a Gradle toolchain)
 - **Docker** - required to run the backend and its tests; MongoDB starts automatically
 - **Node.js 24** (the version used in CI)
 
@@ -165,11 +165,24 @@ Backend: JUnit 5 with AssertJ and Mockito, `@WebMvcTest` for controllers, Testco
 (`mongo:latest`) for the Spring context. Docker must be running.
 
 Everything runs from one workflow, `.github/workflows/ci.yml`. Two independent jobs gate every push
-and every PR to `main`: `backend` (`./gradlew build` on Temurin 21, test report uploaded as an
+and every PR to `main`: `backend` (`./gradlew build` on Temurin 25, test report uploaded as an
 artifact on failure) and `frontend` (`npm ci`, `npm run lint`, `npm run build` on Node 24). Each
 unlocks a delivery job: `docker` pushes the backend image to Docker Hub from `main` only, and
 `deploy_frontend` ships the frontend to Static Web Apps - production from `main`, a preview
 environment from a PR.
+
+The `docker` job builds a GraalVM native image, and the tests above run on the JVM, so before
+pushing it runs `PetroTrend.Backend/scripts/smoke-test.sh` against the fresh image: a throwaway
+`mongo:8`, then a create, `/latest`, `/search`, a rejected invalid body, `/v3/api-docs` and
+`/scalar`. A native image can build cleanly and still fail at runtime on missing reflection
+metadata, which only this catches. Run it locally the same way:
+
+```bash
+docker build -t petrotrend-backend:native PetroTrend.Backend
+bash PetroTrend.Backend/scripts/smoke-test.sh petrotrend-backend:native
+```
+
+The native build needs about 8 GB of RAM in Docker.
 
 ## Deployment
 
@@ -215,7 +228,9 @@ the fallback. A backend base URL belongs in *Variables*: Vite inlines it into th
 way, and a secret only masks it in build logs.
 
 The backend runs on Azure Container Apps (`petrotrend-backend`, resource group `PetroTrend`, Poland
-Central) from the `awahir/petrotrend-backend` image that `ci.yml` pushes to Docker Hub, against an
+Central) from the `awahir/petrotrend-backend` image that `ci.yml` pushes to Docker Hub - a GraalVM
+native executable on `distroless/base`, so a replica woken from zero starts Spring in a fraction of
+a second (local `bootRun` and the tests stay on the JVM) - against an
 Azure DocumentDB / Cosmos DB for MongoDB vCore database. Because the two run on different origins
 there is no `/api` proxy in production: the frontend calls the absolute `VITE_API_BASE_URL`
 (inlined at build time by Vite), and the backend must allow the Static Web Apps origin through

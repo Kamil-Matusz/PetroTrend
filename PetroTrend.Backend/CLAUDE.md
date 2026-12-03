@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PetroTrend backend - a fuel price tracking REST API. Spring Boot 4.1.1 on Java 21, MongoDB, Gradle 9.7.1 wrapper. Single domain aggregate: `FuelPrice`.
+PetroTrend backend - a fuel price tracking REST API. Spring Boot 4.1.1 on Java 25, MongoDB, Gradle 9.7.1 wrapper. Single domain aggregate: `FuelPrice`.
 
 ## Commands
 

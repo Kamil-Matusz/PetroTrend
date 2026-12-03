@@ -1,15 +1,14 @@
-FROM eclipse-temurin:21-jdk AS build
+FROM ghcr.io/graalvm/native-image-community:25 AS build
+RUN microdnf install -y findutils && microdnf clean all
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies
 COPY src src
-RUN ./gradlew --no-daemon bootJar -x test
+RUN ./gradlew --no-daemon nativeCompile -x test
 
-FROM eclipse-temurin:21-jre
-RUN useradd --system --create-home --uid 1001 spring
+FROM gcr.io/distroless/base-debian12:nonroot
 WORKDIR /app
-COPY --from=build /src/build/libs/*.jar app.jar
-USER spring
+COPY --from=build /src/build/native/nativeCompile/PetroTrend /app/petrotrend
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["/app/petrotrend"]
