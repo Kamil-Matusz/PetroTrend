@@ -168,7 +168,7 @@ Everything runs from one workflow, `.github/workflows/ci.yml`. Two independent j
 and every PR to `main`: `backend` (`./gradlew build` on Temurin 25, test report uploaded as an
 artifact on failure) and `frontend` (`npm ci`, `npm run lint`, `npm run build` on Node 24). Each
 unlocks a delivery job: `docker` builds the backend image on every PR and on `main`, but pushes it
-to Docker Hub from `main` only, and
+to GitHub Container Registry from `main` only, and
 `deploy_frontend` ships the frontend to Static Web Apps - production from `main`, a preview
 environment from a PR.
 
@@ -232,7 +232,8 @@ the fallback. A backend base URL belongs in *Variables*: Vite inlines it into th
 way, and a secret only masks it in build logs.
 
 The backend runs on Azure Container Apps (`petrotrend-backend`, resource group `PetroTrend`, Poland
-Central) from the `awahir/petrotrend-backend` image that `ci.yml` pushes to Docker Hub - a GraalVM
+Central) from the `ghcr.io/kamil-matusz/petrotrend-backend` image that `ci.yml` pushes to GitHub
+Container Registry with the workflow's own `GITHUB_TOKEN` (no registry secrets) - a GraalVM
 native executable on `distroless/base`, so a replica woken from zero starts Spring in a fraction of
 a second (local `bootRun` and the tests stay on the JVM) - against an
 Azure DocumentDB / Cosmos DB for MongoDB vCore database. Because the two run on different origins
@@ -244,6 +245,11 @@ relative `/api` and the calls hit the Static Web App itself, so `/api/*` is in t
 `exclude`: they then fail as a plain 404 instead of as `index.html` parsed as JSON. Client-side
 routes need `PetroTrend.Frontend/public/staticwebapp.config.json`; without its `navigationFallback`
 a deep link like `/notowania` returns 404.
+
+GHCR creates the package as **private** on its first push, even from a public repository, so
+Container Apps could not pull it anonymously. Set it to public once under *Package settings →
+Change visibility*; otherwise give the container app a registry login of `ghcr.io` with a classic
+PAT that has `read:packages`.
 
 ## AI agent documentation
 
