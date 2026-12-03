@@ -1,43 +1,63 @@
+<div align="center">
+
+<img src="PetroTrend.Frontend/public/favicon.svg" alt="PetroTrend logo" width="96" height="96">
+
 # PetroTrend
 
-A fuel price tracking application (ON, PB95, PB98, LPG). The backend is a Spring Boot REST API
-backed by MongoDB; the frontend is a React + TypeScript UI styled after a roadside station
-price pylon.
+[![CI](https://github.com/Kamil-Matusz/PetroTrend/actions/workflows/ci.yml/badge.svg)](https://github.com/Kamil-Matusz/PetroTrend/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?logo=mongodb&logoColor=white)
 
-The hosted GUI is on Azure Static Web Apps:
+Track fuel prices (ON, PB95, PB98, LPG) over time, with a dashboard styled after a roadside station price sign.
 
-[https://mango-desert-058d15b03.5.azurestaticapps.net/notowania](https://mango-desert-058d15b03.5.azurestaticapps.net/notowania)
+[Live demo](https://mango-desert-058d15b03.5.azurestaticapps.net/notowania) • [Features](#features) • [Getting started](#getting-started) • [API](#api) • [Deployment](#deployment)
 
-The repository holds two independent projects:
+</div>
 
-| Directory | What it is | Stack |
-|---|---|---|
-| `PetroTrend.Backend` | REST API and data layer | Java 21, Spring Boot 4.1.1, MongoDB, Gradle 9.7.1 |
-| `PetroTrend.Frontend` | User interface | React 19, TypeScript, Vite 8, react-router, recharts |
+PetroTrend is a full-stack app for recording fuel prices and seeing how they change. A Spring Boot REST API stores daily readings in MongoDB, and a React + TypeScript frontend shows them as a price sign, trend charts and a searchable table.
 
-## Requirements
+## Features
 
-- **JDK 21** (the backend uses a Gradle toolchain)
-- **Docker** - required to run the backend and its tests; MongoDB starts automatically
-- **Node.js 24** (the version used in CI)
+- **Dashboard**: current prices on a station-style price sign, plus a trend chart with four modes (level, index, spread, change) and a time range switch.
+- **Records**: a table with server-side filtering, sorting and pagination. You can add, edit and delete readings and delete every reading in a date range.
+- **Batch import**: send up to 20 readings in one request. A reading for a fuel, currency and day that already exists is overwritten.
+- **Multi-currency**: prices can be stored in PLN, USD or EUR.
+- **Accessible charts**: fuel colors and marker shapes stay distinguishable with common forms of color blindness and follow EN 16942 pump labeling.
+- **OpenAPI docs**: the API is documented with an interactive Scalar UI.
 
-## Quick start
+> [!NOTE]
+> The user interface is in Polish. Code, identifiers and API are in English.
 
-### Backend
+## Tech stack
+
+| Directory | Purpose | Stack |
+| --- | --- | --- |
+| [`PetroTrend.Backend`](PetroTrend.Backend) | REST API and data layer | Java 21, Spring Boot 4.1, Spring Data MongoDB, MapStruct, Gradle |
+| [`PetroTrend.Frontend`](PetroTrend.Frontend) | Web UI | React 19, TypeScript, Vite 8, React Router, Recharts |
+
+## Getting started
+
+### Prerequisites
+
+- [JDK 21](https://adoptium.net/)
+- [Docker](https://www.docker.com/), which runs MongoDB for local development and for the tests
+- [Node.js](https://nodejs.org/) 22.12 or later (CI uses Node 24)
+
+### Run the backend
 
 ```bash
 cd PetroTrend.Backend
 ./gradlew bootRun
 ```
 
-The API starts on `http://localhost:8080`. MongoDB (`mongo:8`) is brought up by
-`spring-boot-docker-compose` from `compose.yaml` - the host port is not fixed and the connection
-URI is discovered automatically, so `spring.data.mongodb.uri` is never configured.
+The API starts at `http://localhost:8080`. A MongoDB container (`mongo:8`) starts automatically from [`compose.yaml`](PetroTrend.Backend/compose.yaml), so you don't need to set up a database or a connection string.
 
-Alternatively, `TestPetroTrendApplication.main` runs the app locally against a Testcontainers
-MongoDB instead of compose.
+> [!TIP]
+> To use Testcontainers instead of Docker Compose, run `TestPetroTrendApplication.main` from the test sources.
 
-### Frontend
+### Run the frontend
 
 ```bash
 cd PetroTrend.Frontend
@@ -45,189 +65,93 @@ npm install
 npm run dev
 ```
 
-The UI starts on `http://localhost:5173` and proxies `/api` to `http://localhost:8080`, so the
-backend must be running. Point it elsewhere with `VITE_API_TARGET` in `.env.local`:
+Open `http://localhost:5173`. The Vite dev server forwards `/api` requests to `http://localhost:8080`, so start the backend first. If the backend runs on a different address, set it in `.env.local`:
 
-```
+```bash
 VITE_API_TARGET=http://localhost:8081
 ```
 
-The backend also allows CORS from `:5173` and `:4173` (`config/WebConfig.java`), but `client.ts`
-uses the relative base `/api`, so the proxy is the supported path.
+## Available commands
 
-## Commands
+| Backend (`PetroTrend.Backend`) | Description |
+| --- | --- |
+| `./gradlew bootRun` | Run the API, starting MongoDB with Docker Compose |
+| `./gradlew build` | Compile and run all tests |
+| `./gradlew test --tests 'FuelPriceServiceTest'` | Run a single test class |
 
-| Backend | What it does |
-|---|---|
-| `./gradlew build` | compile + test (the main quality gate) |
-| `./gradlew test` | all tests |
-| `./gradlew test --tests 'FuelPriceServiceTest'` | a single test class |
-| `./gradlew bootRun` | run the API (starts MongoDB via compose) |
+| Frontend (`PetroTrend.Frontend`) | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload on `:5173` |
+| `npm run build` | Type-check and build for production into `dist/` |
+| `npm run preview` | Serve the production build on `:4173` |
+| `npm run lint` | Lint with oxlint |
 
-| Frontend | What it does |
-|---|---|
-| `npm run dev` | dev server with HMR on `:5173` |
-| `npm run build` | `tsc -b` (typecheck) + production build to `dist/` |
-| `npm run preview` | serve the build on `:4173` |
-| `npm run lint` | oxlint |
-
-The backend has no separate linter - `build` with `-Amapstruct.unmappedTargetPolicy=ERROR` is the
-gate. The frontend has no tests and no test runner - `npm run lint` plus `npm run build` is the
-whole gate.
+> [!IMPORTANT]
+> Backend tests start MongoDB with Testcontainers, so Docker must be running before you run `./gradlew build` or `./gradlew test`.
 
 ## API
 
-Base prefix: `/api/fuelPrices`.
+All endpoints are under `/api/fuelPrices`. With the backend running, the interactive docs are at [`/scalar`](http://localhost:8080/scalar) and the OpenAPI spec is at [`/v3/api-docs`](http://localhost:8080/v3/api-docs).
 
 | Method | Path | Description |
-|---|---|---|
-| `GET` | `/` | all readings |
-| `GET` | `/latest?fuelSymbols=ON,PB95` | latest reading per fuel and currency (defaults to `ON,PB95`) |
-| `GET` | `/currentMonth` | readings from the current month |
-| `GET` | `/range?from=&to=` | readings in a date window (`YYYY-MM-DD`) |
-| `GET` | `/search` | server-side filtering, sorting and pagination |
-| `GET` | `/{id}` | a single reading |
-| `POST` | `/` | create a reading (`201`) |
-| `POST` | `/batch` | create several readings at once (`200`), overwriting any already held for that fuel, currency and day |
-| `PUT` | `/{id}` | update a reading |
-| `DELETE` | `/{id}` | delete a reading (`204`) |
-| `DELETE` | `/range?from=&to=` | delete every reading in a date window (`204`) |
+| --- | --- | --- |
+| `GET` | `/` | All readings |
+| `GET` | `/latest?fuelSymbols=ON,PB95` | Latest reading for each fuel and currency |
+| `GET` | `/currentMonth` | Readings from the current month |
+| `GET` | `/range?from=&to=` | Readings in a date range (`YYYY-MM-DD`) |
+| `GET` | `/search` | Filtered, sorted and paginated readings |
+| `GET` | `/{id}` | A single reading |
+| `POST` | `/` | Create a reading |
+| `POST` | `/batch` | Create or overwrite up to 20 readings |
+| `PUT` | `/{id}` | Update a reading |
+| `DELETE` | `/{id}` | Delete a reading |
+| `DELETE` | `/range?from=&to=` | Delete every reading in a date range |
 
-`/search` accepts the `fuelSymbol`, `currency`, `from` and `to` filters plus the standard
-`Pageable` parameters (`page`, `size`, `sort`). It defaults to `size=20`, `sort=date,desc`; page
-size is capped at 100 and only `date` and `price` are sortable - anything else comes back as
-`INVALID_SORT_PROPERTY`.
+`/search` accepts the `fuelSymbol`, `currency`, `from` and `to` filters and the standard `page`, `size` and `sort` parameters. By default it returns 20 results sorted by `date,desc`. The page size is limited to 100, and you can sort by `date` or `price` only.
 
-Docs: OpenAPI JSON at `/v3/api-docs`, Scalar UI at `/scalar`. Actuator is on the classpath.
+Example request body for `POST /api/fuelPrices`:
 
-## Data model
+```json
+{
+  "fuelSymbol": "PB95",
+  "currency": "PLN",
+  "price": 6.49,
+  "date": "2026-12-03",
+  "source": "manual"
+}
+```
 
-A single aggregate - `FuelPrice` (collection `fuel_prices`):
+A price must be positive, with at most 4 digits before and 2 after the decimal point. The date can't be in the future. Each fuel, currency and day can have only one reading.
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` | Mongo identifier |
-| `fuelSymbol` | `ON` \| `PB95` \| `PB98` \| `LPG` | |
-| `currency` | `PLN` \| `USD` \| `EUR` | |
-| `price` | `BigDecimal` | stored as `DECIMAL128`, positive, max 4 integer and 2 fraction digits |
-| `date` | `LocalDate` | day granularity, not in the future |
-| `source` | `String` | optional, up to 64 characters |
-| `createdAt` | `Instant` | set by `@CreatedDate` |
+### Errors
 
-Uniqueness is enforced by the compound index `(fuelSymbol, currency, date desc)` created at
-startup (`auto-index-creation: true`). A duplicate returns `409` with `FUEL_PRICE_ALREADY_EXISTS`.
+Domain errors return an `ApiError` body. Its `reasonCode` is part of the API contract, and the frontend uses it to show localized messages.
 
-## Error handling
-
-Domain errors are returned as `ApiError` with a stable `reasonCode` that the frontend depends on
-(`src/lib/errors.ts` maps the codes to Polish messages).
-
-| `reasonCode` | HTTP |
-|---|---|
+| `reasonCode` | HTTP status |
+| --- | --- |
 | `FUEL_PRICE_NOT_FOUND` | 404 |
 | `FUEL_PRICE_ALREADY_EXISTS` | 409 |
+| `DUPLICATE_FUEL_PRICE_IN_BATCH` | 400 |
 | `INVALID_DATE_RANGE` | 400 |
 | `INVALID_SORT_PROPERTY` | 400 |
 
-Reason codes are part of the API contract - a new domain error means an exception class, a new
-code, a handler method in `GlobalExceptionHandler` and an entry in `src/lib/errors.ts`.
-
-## Architecture
-
-**Backend.** Layering is strict and one-way: `controllers → services → repositories`, with
-MapStruct at the service boundary. Controllers never touch entities or `MongoTemplate`; services
-never return entities. Simple date-window reads go through a declarative `@Query`, while `/search`
-uses a Spring Data custom fragment (`FuelPriceRepositoryCustom` + `FuelPriceRepositoryImpl`) that
-builds `Criteria` per non-null filter field.
-
-**Frontend.** No state manager, no data-fetching library, no CSS framework, no component library.
-`src/api/client.ts` is the only place that calls `fetch`, `src/hooks/useAsync.ts` is the entire
-fetching strategy (no cache, no dedupe), and styling is hand-written CSS with design tokens in
-`:root`. Dark theme only. The backend contract is mirrored by hand in three places
-(`src/api/types.ts`, `src/lib/errors.ts`, and the validation in `PriceForm`) - nothing is
-generated, so a backend DTO change means updating all of them.
-
-Screens:
-
-- **Dashboard** (`/`) - a pylon with current prices, a trend chart with four modes (level, index,
-  spread, change) and a range switch, plus a shortlist of recent readings.
-- **Records** (`/notowania`) - a table backed by `/search` with filters, sorting and pagination,
-  plus create, edit and delete.
-
-Fuel colours and marker shapes (`src/lib/fuel.ts`) are picked for protanopia/deuteranopia
-separation and follow EN 16942 pump labelling - series identity never rests on colour alone.
-
-All user-facing copy is Polish; code and identifiers are English.
-
-## Tests and CI
-
-Backend: JUnit 5 with AssertJ and Mockito, `@WebMvcTest` for controllers, Testcontainers
-(`mongo:latest`) for the Spring context. Docker must be running.
-
-Everything runs from one workflow, `.github/workflows/ci.yml`. Two independent jobs gate every push
-and every PR to `main`: `backend` (`./gradlew build` on Temurin 21, test report uploaded as an
-artifact on failure) and `frontend` (`npm ci`, `npm run lint`, `npm run build` on Node 24). Each
-unlocks a delivery job: `docker` pushes the backend image to Docker Hub from `main` only, and
-`deploy_frontend` ships the frontend to Static Web Apps - production from `main`, a preview
-environment from a PR.
-
 ## Deployment
 
-The production GUI is at [https://mango-desert-058d15b03.5.azurestaticapps.net/notowania](https://mango-desert-058d15b03.5.azurestaticapps.net/notowania).
+A single workflow, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), builds and tests both projects on every push and on every pull request to `main`. It then deploys them:
 
-The frontend deploys to Azure Static Web Apps from the `deploy_frontend` job. The Azure portal
-generated a workflow of its own for this when the resource was linked to the repo - named after the
-app's default hostname and independent of `ci.yml` - and it was folded into `ci.yml`, so
-`needs: frontend` now makes a red lint or typecheck stop the deploy. The portal writes that file
-once and never touches it again, but re-linking the resource would put it back and both would then
-deploy.
+- **Frontend**: deployed to [Azure Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/). Pushes to `main` go to production, and each pull request gets its own preview environment.
+- **Backend**: on `main`, a Docker image is built from the [`Dockerfile`](PetroTrend.Backend/Dockerfile) and pushed to Docker Hub. It runs on Azure Container Apps with an Azure DocumentDB (MongoDB-compatible) database.
 
-Azure's own Oryx builder installs and builds inside the deploy action's container
-(`app_location: PetroTrend.Frontend`, `output_location: dist` - `dist` because Vite, not the
-`build` that the portal's React preset suggests), so what ships is Oryx's own rebuild, not the
-bundle the `frontend` job produced. Oryx takes its Node version from
-`engines.node` in `package.json` - Vite 8 needs `>=22.12.0`, so that field is load-bearing rather
-than decorative, and a deploy failing on an unsupported Node version is fixed there (pin `22.x` if
-the range cannot be resolved).
+In production, the frontend and backend are on different domains, so two settings are required:
 
-PRs to `main` get a preview environment of their own (the Free plan allows 3) with the URL
-commented on the PR; `close_preview` tears it down when the PR closes.
-
-Two repository settings are required:
-
-| Kind | Name | Value |
+| Setting | Where | Value |
 | --- | --- | --- |
-| Secret | `AZURE_STATIC_WEB_APPS_API_TOKEN_<APP>` | added automatically by the portal; also under *Manage deployment token* on the resource |
-| Variable | `VITE_API_BASE_URL` | absolute backend base, e.g. `https://<backend-host>/api` |
+| `VITE_API_BASE_URL` | GitHub repository variable | The backend's full base URL, for example `https://<backend-host>/api`. It is added to the frontend at build time. |
+| `PETROTREND_CORS_ALLOWED_ORIGINS` | Backend environment | The Static Web Apps URL, for example `https://<swa-host>` |
 
-The variable reaches the build only if the workflow forwards it - the portal's generated version did
-not. The deploy step carries it as step `env:` rather than `with:`, because the deploy action is a
-Docker action and Oryx reads the container's environment:
+> [!WARNING]
+> If `VITE_API_BASE_URL` is missing when the frontend is built, the frontend sends API requests to the Static Web App instead of the backend, and they fail with 404.
 
-```yaml
-        env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
-```
+## Project documentation
 
-`vars.*` and `secrets.*` are separate lists behind one *Secrets and variables* page, and a name
-present in the wrong tab expands to an empty string with nothing said about it in the log - hence
-the fallback. A backend base URL belongs in *Variables*: Vite inlines it into the bundle either
-way, and a secret only masks it in build logs.
-
-The backend runs on Azure Container Apps (`petrotrend-backend`, resource group `PetroTrend`, Poland
-Central) from the `awahir/petrotrend-backend` image that `ci.yml` pushes to Docker Hub, against an
-Azure DocumentDB / Cosmos DB for MongoDB vCore database. Because the two run on different origins
-there is no `/api` proxy in production: the frontend calls the absolute `VITE_API_BASE_URL`
-(inlined at build time by Vite), and the backend must allow the Static Web Apps origin through
-`petrotrend.cors.allowed-origins` - as an env var that is
-`PETROTREND_CORS_ALLOWED_ORIGINS=https://<swa-host>`. Without the variable the bundle keeps the
-relative `/api` and the calls hit the Static Web App itself, so `/api/*` is in the fallback's
-`exclude`: they then fail as a plain 404 instead of as `index.html` parsed as JSON. Client-side
-routes need `PetroTrend.Frontend/public/staticwebapp.config.json`; without its `navigationFallback`
-a deep link like `/notowania` returns 404.
-
-## AI agent documentation
-
-Each subproject has its own `CLAUDE.md` (with an `AGENTS.md` pointing at it) covering rules,
-conventions and pitfalls - read it before making changes. Anything crossing the HTTP boundary
-requires reading both.
+Each subproject has a `CLAUDE.md` file (`AGENTS.md` points to it) that describes its architecture, conventions and common pitfalls. Read it before you make changes. For a change that affects both the API and the UI, read both files.

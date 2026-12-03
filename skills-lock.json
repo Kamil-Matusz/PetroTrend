@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "create-readme": {
+      "commit": "248b8a4c2574212218cf6b219c9d8c6eca1eefca",
+      "computedHash": "59e7a20cc6e183f31c0161a619b66f96d05656378c1cef886522b6845d33c953",
+      "skillPath": "skills/create-readme/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "readme-optimization": {
+      "commit": "2b1c9c90204bf3feafff44060962861984aa8a9a",
+      "computedHash": "ec3e32814dc730884e1888d471dd663dbe35791963f16b04390530fd4f6e30db",
+      "skillPath": "skills/readme-optimization/SKILL.md",
+      "source": "samber/developer-relations-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
