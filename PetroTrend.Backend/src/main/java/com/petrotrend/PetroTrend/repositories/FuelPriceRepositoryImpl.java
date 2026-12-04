@@ -2,69 +2,48 @@ package com.petrotrend.PetroTrend.repositories;
 
 import com.petrotrend.PetroTrend.dto.FuelPriceFilter;
 import com.petrotrend.PetroTrend.entities.FuelPrice;
-import com.petrotrend.PetroTrend.enums.FuelSymbol;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.aggregation.Aggregation;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.support.PageableExecutionUtils;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.relational.core.query.Criteria;
+import org.springframework.data.relational.core.query.Query;
 
 @RequiredArgsConstructor
 class FuelPriceRepositoryImpl implements FuelPriceRepositoryCustom {
 
-    private final MongoTemplate mongoTemplate;
+    private final JdbcAggregateOperations jdbcAggregateOperations;
 
     @Override
     public Page<FuelPrice> search(final FuelPriceFilter filter, final Pageable pageable) {
-        final Query query = new Query().with(pageable);
-        toCriteria(filter).forEach(query::addCriteria);
-        final List<FuelPrice> content = mongoTemplate.find(query, FuelPrice.class);
-        return PageableExecutionUtils.getPage(content, pageable,
-                () -> mongoTemplate.count(Query.of(query).limit(-1).skip(-1), FuelPrice.class));
+        return jdbcAggregateOperations.findAll(Query.query(toCriteria(filter)), FuelPrice.class, withIdTiebreaker(pageable));
     }
 
-    @Override
-    public List<FuelPrice> findLatestPerFuel(final Set<FuelSymbol> fuelSymbols) {
-        final Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("fuelSymbol").in(fuelSymbols)),
-                Aggregation.sort(Sort.by(Sort.Direction.DESC, "date", "createdAt")),
-                Aggregation.group("fuelSymbol", "currency").first(Aggregation.ROOT).as("latest"),
-                Aggregation.replaceRoot("latest"),
-                Aggregation.sort(Sort.by(Sort.Direction.ASC, "fuelSymbol", "currency")));
-        return mongoTemplate.aggregate(aggregation, FuelPrice.class, FuelPrice.class).getMappedResults();
+    // Many readings share a date or a price; without a unique last key Postgres may order ties
+    // differently per page, repeating some readings and skipping others.
+    private static Pageable withIdTiebreaker(final Pageable pageable) {
+        if (pageable.isUnpaged()) {
+            return pageable;
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort().and(Sort.by("id")));
     }
 
-    private static List<Criteria> toCriteria(final FuelPriceFilter filter) {
-        final List<Criteria> criteria = new ArrayList<>();
+    private static Criteria toCriteria(final FuelPriceFilter filter) {
+        Criteria criteria = Criteria.empty();
         if (filter.fuelSymbol() != null) {
-            criteria.add(Criteria.where("fuelSymbol").is(filter.fuelSymbol()));
+            criteria = criteria.and("fuelSymbol").is(filter.fuelSymbol());
         }
         if (filter.currency() != null) {
-            criteria.add(Criteria.where("currency").is(filter.currency()));
-        }
-        toDateCriteria(filter).ifPresent(criteria::add);
-        return criteria;
-    }
-
-    private static Optional<Criteria> toDateCriteria(final FuelPriceFilter filter) {
-        if (filter.from() != null && filter.to() != null) {
-            return Optional.of(Criteria.where("date").gte(filter.from()).lte(filter.to()));
+            criteria = criteria.and("currency").is(filter.currency());
         }
         if (filter.from() != null) {
-            return Optional.of(Criteria.where("date").gte(filter.from()));
+            criteria = criteria.and("date").greaterThanOrEquals(filter.from());
         }
         if (filter.to() != null) {
-            return Optional.of(Criteria.where("date").lte(filter.to()));
+            criteria = criteria.and("date").lessThanOrEquals(filter.to());
         }
-        return Optional.empty();
+        return criteria;
     }
 }

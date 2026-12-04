@@ -22,7 +22,9 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -104,7 +106,15 @@ public class FuelPriceService {
     }
 
     private FuelPrice getOrThrow(final String id) {
-        return fuelPriceRepository.findById(id).orElseThrow(() -> new FuelPriceNotFoundException(id));
+        return parseId(id).flatMap(fuelPriceRepository::findById).orElseThrow(() -> new FuelPriceNotFoundException(id));
+    }
+
+    private static Optional<UUID> parseId(final String id) {
+        try {
+            return Optional.of(UUID.fromString(id));
+        } catch (final IllegalArgumentException exception) {
+            return Optional.empty();
+        }
     }
 
     private FuelPrice save(final FuelPrice fuelPrice, final FuelPriceRequest request) {
