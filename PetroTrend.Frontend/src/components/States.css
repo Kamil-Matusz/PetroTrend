@@ -22,6 +22,10 @@
   max-width: 46ch;
 }
 
+.state__hint {
+  font-size: 13px;
+}
+
 .state--error .state__title {
   color: var(--rise);
 }

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: gradle
 
       - name: Build and test
@@ -69,36 +69,63 @@ jobs:
   docker:
     name: Docker image
     needs: backend
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # The native build and smoke test run on every PR too - the JVM tests cannot catch a native-only
+    # failure. Only main pushes the image.
+    if: |
+      (github.event_name == 'pull_request' && github.event.action != 'closed') ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+      # GHCR names must be lowercase; metadata-action lowercases on its own, the push step does it in bash.
+      IMAGE: ghcr.io/${{ github.repository_owner }}/petrotrend-backend
     steps:
       - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
+      # Its labels carry org.opencontainers.image.source, which links the GHCR package to this repo.
       - name: Image metadata
         id: meta
+        if: env.PUBLISH == 'true'
         uses: docker/metadata-action@v6
         with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/petrotrend-backend
+          images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=latest
             type=sha
 
-      - name: Build and push
+      # Built once and loaded locally, so the image that passes the smoke test is the one pushed.
+      - name: Build
         uses: docker/build-push-action@v7
         with:
           context: PetroTrend.Backend
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          load: true
+          push: false
+          tags: |
+            petrotrend-backend:smoke
+            ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: bash PetroTrend.Backend/scripts/smoke-test.sh petrotrend-backend:smoke
+
+      - uses: docker/login-action@v4
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        if: env.PUBLISH == 'true'
+        run: docker push --all-tags "${IMAGE,,}"
 
   deploy_frontend:
     name: Frontend deploy

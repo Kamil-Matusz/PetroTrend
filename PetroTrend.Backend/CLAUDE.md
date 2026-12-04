@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PetroTrend backend - a fuel price tracking REST API. Spring Boot 4.1.1 on Java 21, MongoDB, Gradle 9.7.1 wrapper. Single domain aggregate: `FuelPrice`.
+PetroTrend backend - a fuel price tracking REST API. Spring Boot 4.1.1 on Java 25, MongoDB, Gradle 9.7.1 wrapper. Single domain aggregate: `FuelPrice`.
 
 ## Commands
 
@@ -22,6 +22,15 @@ Docker must be running for both `bootRun` and `test`:
 - `bootRun` uses `spring-boot-docker-compose` (declared `developmentOnly`) to start `compose.yaml`'s `mongo:8` and inject the connection details. `compose.yaml` exposes `27017` without a fixed host port on purpose - the URI is discovered, never configured, so don't add `spring.data.mongodb.uri`.
 - Tests use Testcontainers (`TestcontainersConfiguration`, `mongo:latest`) via `@ServiceConnection`.
 - `TestPetroTrendApplication.main` runs the app locally against a Testcontainers MongoDB instead of compose.
+
+**Production runs a GraalVM native image, the tests run on the JVM.** The `Dockerfile` builds it with `nativeCompile` (Spring AOT + `native-image`, ~8 GB RAM, a few minutes). Code that passes `./gradlew build` can still fail only in the native image: reflection, dynamic proxies, classpath resources or `@Conditional`/profile logic that Spring AOT evaluates at build time. After touching serialization, Mongo mapping, new libraries or resources, check the image:
+
+```bash
+docker build -t petrotrend-backend:native .
+bash scripts/smoke-test.sh petrotrend-backend:native
+```
+
+CI runs the same smoke test on every PR and before pushing from `main`. Extend `scripts/smoke-test.sh` when adding an endpoint whose shape differs from the ones it covers; fix native gaps with a `RuntimeHintsRegistrar` for exactly the failing type.
 
 ## API surface
 
