@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "petrotrend-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:JAVA_HOME = Join-Path $env:USERPROFILE '.jdks\\openjdk-25.0.2'; if ($env:PORT) { $env:SERVER_PORT = $env:PORT }; Set-Location PetroTrend.Backend; .\\gradlew.bat bootRun --console=plain"],
+      "port": 8080
+    },
+    {
       "name": "petrotrend-frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "PetroTrend.Frontend", "run", "dev"],
