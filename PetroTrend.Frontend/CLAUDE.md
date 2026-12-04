@@ -97,6 +97,14 @@ write rather than mutating any cache. There is no cache, no dedupe, no shared st
   union drives one shared status line for both the purge count and the "dodano N, nadpisano M"
   result - `updated` is surfaced because an overwrite must never be silent.
 
+- **Quick add** (`/dodaj`, `QuickAddPage`) - the create-mode `PriceForm` and nothing else: it
+  fetches no data, so it is usable while the backend is still asleep. A submit goes to the
+  outbox (`src/lib/outbox.ts`), not straight to the API: the request is stored in `localStorage`
+  first and then sent to `POST /fuelPrices/batch` in the background, so the user never waits.
+  A network failure or 5xx keeps it queued, and `AppShell` flushes the queue on every app load;
+  a 4xx drops it and shows the reason. Re-sending is safe because `/batch` overwrites. The page
+  reads the outbox through `useSyncExternalStore`, the one shared store in the app.
+
 Filter and pagination state lives in `useState` on the page, not in the URL - deep links to a
 filtered view don't work today.
 

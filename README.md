@@ -22,6 +22,7 @@ PetroTrend is a full-stack app for recording fuel prices and seeing how they cha
 
 - **Dashboard**: current prices on a station-style price sign, plus a trend chart with four modes (level, index, spread, change) and a time range switch.
 - **Records**: a table with server-side filtering, sorting and pagination. You can add, edit and delete readings and delete every reading in a date range.
+- **Quick add**: the `/dodaj` page saves readings in the browser first and sends them in the background, so nobody waits for a sleeping backend to wake up. Readings that don't get through are sent on the next visit.
 - **Batch import**: send up to 20 readings in one request. A reading for a fuel, currency and day that already exists is overwritten.
 - **Multi-currency**: prices can be stored in PLN, USD or EUR.
 - **Accessible charts**: fuel colors and marker shapes stay distinguishable with common forms of color blindness and follow EN 16942 pump labeling.
