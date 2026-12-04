@@ -97,6 +97,22 @@ write rather than mutating any cache. There is no cache, no dedupe, no shared st
   union drives one shared status line for both the purge count and the "dodano N, nadpisano M"
   result - `updated` is surfaced because an overwrite must never be silent.
 
+- **Quick add** (`/dodaj`, `QuickAddPage`) - the create-mode `PriceForm` and nothing else: it
+  fetches no data, so it is usable while the backend is still asleep. A submit goes to the
+  outbox (`src/lib/outbox.ts`), not straight to the API: the request is stored in `localStorage`
+  first and then sent to `POST /fuelPrices/batch` in the background, so the user never waits.
+  A network failure or 5xx keeps it queued, and `AppShell` flushes the queue on every app load;
+  a 4xx drops it and shows the reason. Re-sending is safe because `/batch` overwrites. The page
+  reads the outbox through `useSyncExternalStore`, the one shared store in the app.
+
+  The app is a PWA (`vite-plugin-pwa` in `vite.config.ts`) whose manifest starts on `/dodaj`.
+  The generated service worker precaches the build and Google Fonts, so the app opens with no
+  network; it never caches `/api` - the outbox is the offline story for writes. The service
+  worker exists only in `npm run build` output, so check PWA behaviour with `npm run preview`,
+  not `npm run dev`. The icons in `public/` are generated once from `favicon.svg`. Workbox
+  bundles the worker with classic Rollup, whose native binary Windows Smart App Control blocks,
+  so `package.json` overrides `rollup` with `@rollup/wasm-node`.
+
 Filter and pagination state lives in `useState` on the page, not in the URL - deep links to a
 filtered view don't work today.
 

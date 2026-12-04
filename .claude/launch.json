@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "PetroTrend.Frontend", "run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "petrotrend-frontend-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "PetroTrend.Frontend", "run", "preview"],
+      "port": 4173
     }
   ]
 }

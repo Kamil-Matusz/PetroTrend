@@ -43,7 +43,7 @@ type PriceFormProps =
       submitting: boolean
       error: unknown
       onSubmit: (request: FuelPriceBatchRequest) => void
-      onCancel: () => void
+      onCancel?: () => void
     }
 
 /** Mirrors the Jakarta constraints on FuelPriceRequest so bad payloads never leave the browser. */
@@ -236,9 +236,11 @@ export function PriceForm(props: PriceFormProps) {
       </p>
 
       <div className="pform__actions">
-        <button type="button" className="btn" onClick={onCancel}>
-          Anuluj
-        </button>
+        {onCancel && (
+          <button type="button" className="btn" onClick={onCancel}>
+            Anuluj
+          </button>
+        )}
         <button type="submit" className="btn btn--primary" disabled={submitting}>
           {submitting ? 'Zapisywanie…' : isEdit ? 'Zapisz zmiany' : 'Dodaj odczyty'}
         </button>
