@@ -23,6 +23,7 @@ PetroTrend is a full-stack app for recording fuel prices and seeing how they cha
 - **Dashboard**: current prices on a station-style price sign, plus a trend chart with four modes (level, index, spread, change) and a time range switch.
 - **Records**: a table with server-side filtering, sorting and pagination. You can add, edit and delete readings and delete every reading in a date range.
 - **Quick add**: the `/dodaj` page saves readings in the browser first and sends them in the background, so nobody waits for a sleeping backend to wake up. Readings that don't get through are sent on the next visit.
+- **Installable app**: the frontend is a PWA. Added to a phone's home screen, it opens on `/dodaj` and loads with no network, so a reading can be entered with no signal and sent later.
 - **Batch import**: send up to 20 readings in one request. A reading for a fuel, currency and day that already exists is overwritten.
 - **Multi-currency**: prices can be stored in PLN, USD or EUR.
 - **Accessible charts**: fuel colors and marker shapes stay distinguishable with common forms of color blindness and follow EN 16942 pump labeling.
@@ -168,7 +169,7 @@ Both base images in the [`Dockerfile`](PetroTrend.Backend/Dockerfile) are pinned
 
 ## Deployment
 
-- **Frontend**: [Azure Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/). [`staticwebapp.config.json`](PetroTrend.Frontend/public/staticwebapp.config.json) sends client-side routes such as `/notowania` to `index.html`.
+- **Frontend**: [Azure Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/). [`staticwebapp.config.json`](PetroTrend.Frontend/public/staticwebapp.config.json) sends client-side routes such as `/notowania` to `index.html` and serves the PWA manifest with its MIME type. The service worker keeps the app's files on the device and picks up a new deploy the next time the app opens.
 - **Backend**: Azure Container Apps, running the `ghcr.io/kamil-matusz/petrotrend-backend` native image against an Azure DocumentDB (MongoDB-compatible) database. The native image starts in a fraction of a second, so a replica scaled to zero wakes up quickly.
 
 In production, the frontend and backend are on different domains, so two settings are required:
