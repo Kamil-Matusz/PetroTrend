@@ -1,6 +1,9 @@
+name: petrotrend
+
 services:
   postgres:
     image: 'postgres:17'
+    container_name: petrotrend-postgres
     environment:
       - 'POSTGRES_DB=petrotrend'
       - 'POSTGRES_USER=petrotrend'
