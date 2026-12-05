@@ -4,11 +4,12 @@ application:
 spring:
   application:
     name: PetroTrend
-  mongodb:
-    database: petrotrend
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000
   data:
-    mongodb:
-      auto-index-creation: true
     web:
       pageable:
         max-page-size: 100

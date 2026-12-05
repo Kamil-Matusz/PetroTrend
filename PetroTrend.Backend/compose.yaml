@@ -1,9 +1,12 @@
+name: petrotrend
+
 services:
-  mongodb:
-    image: 'mongo:8'
+  postgres:
+    image: 'postgres:17'
+    container_name: petrotrend-postgres
     environment:
-      - 'MONGO_INITDB_DATABASE=petrotrend'
-      - 'MONGO_INITDB_ROOT_PASSWORD=secret'
-      - 'MONGO_INITDB_ROOT_USERNAME=root'
+      - 'POSTGRES_DB=petrotrend'
+      - 'POSTGRES_USER=petrotrend'
+      - 'POSTGRES_PASSWORD=secret'
     ports:
-      - '27017'
+      - '5432'

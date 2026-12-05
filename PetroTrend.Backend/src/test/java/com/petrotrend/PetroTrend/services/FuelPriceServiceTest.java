@@ -8,6 +8,7 @@ import com.petrotrend.PetroTrend.entities.FuelPrice;
 import com.petrotrend.PetroTrend.enums.Currency;
 import com.petrotrend.PetroTrend.enums.FuelSymbol;
 import com.petrotrend.PetroTrend.exceptions.DuplicateFuelPriceInBatchException;
+import com.petrotrend.PetroTrend.exceptions.FuelPriceNotFoundException;
 import com.petrotrend.PetroTrend.exceptions.InvalidDateRangeException;
 import com.petrotrend.PetroTrend.exceptions.InvalidSortPropertyException;
 import com.petrotrend.PetroTrend.mappers.FuelPriceMapper;
@@ -32,6 +33,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -48,6 +50,8 @@ class FuelPriceServiceTest {
     private static final FuelPriceFilter EMPTY_FILTER = new FuelPriceFilter(null, null, null, null);
 
     private static final LocalDate TODAY = LocalDate.of(2026, 9, 17);
+
+    private static final UUID EXISTING_ID = UUID.fromString("0b7e2f8c-3c1d-4a5e-9f60-1a2b3c4d5e6f");
 
     @Mock
     private FuelPriceRepository fuelPriceRepository;
@@ -234,7 +238,7 @@ class FuelPriceServiceTest {
         //given
         final FuelPriceRequest diesel = request(FuelSymbol.ON, new BigDecimal("6.49"));
         final FuelPrice existing = FuelPrice.builder()
-                .id("existing-id")
+                .id(EXISTING_ID)
                 .fuelSymbol(FuelSymbol.ON)
                 .currency(Currency.PLN)
                 .price(new BigDecimal("6.42"))
@@ -254,8 +258,20 @@ class FuelPriceServiceTest {
         verify(fuelPriceMapper).convertToEntity(diesel, existing);
         verify(fuelPriceMapper, never()).convertToDto(any());
         verify(fuelPriceRepository).save(fuelPriceCaptor.capture());
-        assertThat(fuelPriceCaptor.getValue().getId()).isEqualTo("existing-id");
+        assertThat(fuelPriceCaptor.getValue().getId()).isEqualTo(EXISTING_ID);
         assertThat(fuelPriceCaptor.getValue().getCreatedAt()).isEqualTo(Instant.parse("2026-01-01T10:15:30Z"));
+    }
+
+    @Test
+    void idThatIsNotUuidIsNotFoundWithoutQueryingTheDatabase() {
+        //given
+        final String mongoObjectId = "65f1c0ffee0000000000abcd";
+
+        //when
+        //then
+        assertThatThrownBy(() -> fuelPriceService.findById(mongoObjectId))
+                .isInstanceOf(FuelPriceNotFoundException.class);
+        verify(fuelPriceRepository, never()).findById(any());
     }
 
     @Test
