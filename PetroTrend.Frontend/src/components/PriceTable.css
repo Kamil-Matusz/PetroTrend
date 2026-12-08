@@ -8,7 +8,7 @@
   font-size: 15px;
 }
 
-.ptable th {
+.ptable thead th {
   text-align: left;
   padding: 10px 14px;
   border-bottom: 1px solid var(--kerb);
@@ -42,18 +42,39 @@
   color: var(--sodium);
 }
 
-.ptable td {
+.ptable tbody td,
+.ptable tbody th {
   padding: 11px 14px;
-  border-bottom: 1px solid var(--kerb-soft);
   white-space: nowrap;
 }
 
-/* The grade colour rides the row edge, so the table reads like the chart. */
-.ptable tbody tr td:first-child {
+/* A day's readings from one source sit together; only the group edge carries the full rule. */
+.ptable__group {
+  border-bottom: 1px solid var(--kerb);
+}
+
+.ptable__group tr + tr td {
+  border-top: 1px solid var(--kerb-soft);
+}
+
+.ptable__day {
+  text-align: left;
+  vertical-align: baseline;
+  font-weight: 600;
+  color: var(--sign);
+}
+
+.ptable__source {
+  vertical-align: baseline;
+}
+
+/* The grade colour rides the fuel cell edge, so the table reads like the chart. */
+.ptable__fuel {
   border-left: 3px solid var(--grade);
 }
 
-.ptable tbody tr:hover td {
+.ptable__group:hover td,
+.ptable__group:hover th {
   background: var(--slab-2);
 }
 

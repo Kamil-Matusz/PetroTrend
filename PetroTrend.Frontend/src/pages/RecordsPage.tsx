@@ -39,6 +39,7 @@ export function RecordsPage() {
   const [direction, setDirection] = useState<SortDirection>('desc')
   const [size, setSize] = useState(20)
   const [page, setPage] = useState(0)
+  const [showStamp, setShowStamp] = useState(false)
 
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [saving, setSaving] = useState(false)
@@ -266,6 +267,11 @@ export function RecordsPage() {
         <button type="button" className="btn recs__reset" onClick={resetFilters} disabled={!hasFilters}>
           Wyczyść
         </button>
+
+        <label className="recs__toggle">
+          <input type="checkbox" checked={showStamp} onChange={(e) => setShowStamp(e.target.checked)} />
+          Pokaż datę zapisu
+        </label>
       </section>
 
       <section className="panel recs__results">
@@ -303,6 +309,7 @@ export function RecordsPage() {
               onSort={onSort}
               onEdit={(row) => setDialog({ mode: 'edit', row })}
               onDelete={(row) => setDialog({ mode: 'delete', row })}
+              showStamp={showStamp}
             />
 
             {meta && meta.totalPages > 1 && (

@@ -1,24 +1,64 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { FuelPriceBatchRequest } from '../api/types'
+import { FuelChip } from '../components/FuelChip'
 import { PriceForm } from '../components/PriceForm'
 import { describeError } from '../lib/errors'
-import { formatDayNumeric, pluralRecords } from '../lib/format'
+import { formatDayNumeric, formatMoney, pluralRecords } from '../lib/format'
 import { enqueue, flushOutbox, outboxSnapshot, subscribeOutbox, type Sent } from '../lib/outbox'
 import './QuickAddPage.css'
 
-function label(request: FuelPriceBatchRequest): string {
-  const first = request.prices[0]
-  const symbols = request.prices.map((p) => p.fuelSymbol).join(' · ')
-  return `${symbols} · ${first.currency} · ${formatDayNumeric(first.date)}`
-}
+type EntryState = 'sending' | 'failed' | 'saved' | 'rejected'
 
-function savedText(entry: Extract<Sent, { status: 'saved' }>): string {
+const MARKS: Record<EntryState, string> = { sending: '…', failed: '!', saved: '✓', rejected: '×' }
+
+function savedDetail(entry: Extract<Sent, { status: 'saved' }>): string {
   const { created, updated } = entry.result
-  const parts = [
+  return [
     created.length > 0 && `dodano ${created.length} ${pluralRecords(created.length)}`,
     updated.length > 0 && `nadpisano ${updated.length} ${pluralRecords(updated.length)}`,
-  ].filter(Boolean)
-  return `Zapisano: ${parts.join(', ')}.`
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+function Entry({
+  request,
+  state,
+  title,
+  detail,
+}: {
+  request: FuelPriceBatchRequest
+  state: EntryState
+  title: string
+  detail: ReactNode
+}) {
+  const { date, source } = request.prices[0]
+
+  return (
+    <li className={`quick__item quick__item--${state}`}>
+      <span className="quick__mark" aria-hidden="true">
+        {MARKS[state]}
+      </span>
+      <div className="quick__body">
+        <p className="quick__meta">
+          <span className="num quick__date">{formatDayNumeric(date)}</span>
+          {source && <span className="quick__source">{source}</span>}
+        </p>
+        <ul className="quick__prices">
+          {request.prices.map((price) => (
+            <li key={price.fuelSymbol}>
+              <FuelChip symbol={price.fuelSymbol} />
+              <span className="num quick__price">{formatMoney(price.price, price.currency)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="quick__status">
+        <span className="quick__status-title">{title}</span>
+        <span className="quick__status-detail">{detail}</span>
+      </p>
+    </li>
+  )
 }
 
 export function QuickAddPage() {
@@ -47,36 +87,57 @@ export function QuickAddPage() {
       </section>
 
       {(queued.length > 0 || sent.length > 0) && (
-        <section className="panel quick__log" aria-label="Wysyłka odczytów" aria-live="polite">
-          <ul>
-            {queued.map((item) => (
-              <li key={item.id} className="quick__item">
-                <span className="quick__what num">{label(item.request)}</span>
-                {item.id in failures ? (
-                  <span className="quick__status quick__status--failed">
-                    Nie wysłano: {describeError(failures[item.id])} Wyślemy przy następnym wejściu.
-                  </span>
-                ) : (
-                  <span className="quick__status">Wysyłanie… serwer może się budzić.</span>
-                )}
-              </li>
-            ))}
-            {sent.map((entry) => (
-              <li key={entry.id} className="quick__item">
-                <span className="quick__what num">{label(entry.request)}</span>
-                {entry.status === 'saved' ? (
-                  <span className="quick__status quick__status--saved">{savedText(entry)}</span>
-                ) : (
-                  <span className="quick__status quick__status--failed">Odrzucono: {describeError(entry.error)}</span>
-                )}
-              </li>
-            ))}
+        <section className="panel quick__log" aria-labelledby="quick-log-title" aria-live="polite">
+          <div className="quick__log-head">
+            <h2 id="quick-log-title" className="eyebrow">
+              Wysyłka
+            </h2>
+            {anyFailed && (
+              <button type="button" className="btn quick__retry" onClick={flushOutbox}>
+                Wyślij ponownie
+              </button>
+            )}
+          </div>
+          <ul className="quick__list">
+            {queued.map((item) =>
+              item.id in failures ? (
+                <Entry
+                  key={item.id}
+                  request={item.request}
+                  state="failed"
+                  title="Nie wysłano"
+                  detail={
+                    <>
+                      {describeError(failures[item.id])}
+                      <br />
+                      Wyślemy przy następnym wejściu.
+                    </>
+                  }
+                />
+              ) : (
+                <Entry
+                  key={item.id}
+                  request={item.request}
+                  state="sending"
+                  title="Wysyłanie"
+                  detail="Serwer może się budzić."
+                />
+              ),
+            )}
+            {sent.map((entry) =>
+              entry.status === 'saved' ? (
+                <Entry key={entry.id} request={entry.request} state="saved" title="Zapisano" detail={savedDetail(entry)} />
+              ) : (
+                <Entry
+                  key={entry.id}
+                  request={entry.request}
+                  state="rejected"
+                  title="Odrzucono"
+                  detail={describeError(entry.error)}
+                />
+              ),
+            )}
           </ul>
-          {anyFailed && (
-            <button type="button" className="btn quick__retry" onClick={flushOutbox}>
-              Wyślij ponownie
-            </button>
-          )}
         </section>
       )}
     </div>

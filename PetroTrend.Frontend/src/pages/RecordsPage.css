@@ -28,6 +28,20 @@
   padding: 16px 18px;
 }
 
+.recs__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+  color: var(--vapour);
+  cursor: pointer;
+}
+
+.recs__toggle input {
+  accent-color: var(--sodium);
+}
+
 .recs__reset {
   justify-content: center;
 }

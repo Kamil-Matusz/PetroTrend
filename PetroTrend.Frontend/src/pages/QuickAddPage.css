@@ -16,48 +16,144 @@
 }
 
 .quick__log {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 18px;
+  padding: 0;
 }
 
-.quick__log ul {
+.quick__log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--kerb);
+}
+
+.quick__list,
+.quick__prices {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+/* Each sent batch reads like a pump receipt: when and where, what it cost, and how it landed. */
 .quick__item {
+  --state: var(--vapour);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 4px 14px;
+  padding: 14px 18px;
+  border-left: var(--gauge) solid var(--state);
+}
+
+.quick__item + .quick__item {
+  border-top: 1px solid var(--kerb-soft);
+}
+
+.quick__item--sending {
+  --state: var(--sodium);
+}
+
+.quick__item--saved {
+  --state: var(--fall);
+}
+
+.quick__item--failed,
+.quick__item--rejected {
+  --state: var(--rise);
+}
+
+.quick__mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--state);
+  border-radius: 50%;
+  color: var(--state);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.quick__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--kerb);
+  gap: 6px;
+  min-width: 0;
 }
 
-.quick__item:last-child {
-  border-bottom: none;
+.quick__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
 }
 
-.quick__what {
-  font-size: 13px;
+.quick__date {
+  font-weight: 600;
   color: var(--sign);
 }
 
-.quick__status {
+.quick__source {
   font-size: 13px;
   color: var(--vapour);
 }
 
-.quick__status--saved {
+.quick__prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.quick__prices li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick__price {
+  font-weight: 600;
   color: var(--sign);
 }
 
-.quick__status--failed {
-  color: var(--rise);
+.quick__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  max-width: 34ch;
+}
+
+.quick__status-title {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--state);
+}
+
+.quick__status-detail {
+  font-size: 13px;
+  color: var(--vapour);
 }
 
 .quick__retry {
-  align-self: flex-start;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .quick__item {
+    grid-template-columns: auto 1fr;
+  }
+
+  .quick__status {
+    grid-column: 2;
+    align-items: flex-start;
+    text-align: left;
+    max-width: none;
+  }
 }
