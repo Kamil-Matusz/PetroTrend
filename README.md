@@ -156,6 +156,7 @@ A single workflow, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), runs 
 | `backend` | `./gradlew build` on Temurin 25. The test report is uploaded if it fails. |
 | `frontend` | `npm ci`, `npm run lint` and `npm run build` on Node 24 |
 | `docker` | Builds the GraalVM native image and smoke-tests it. On `main`, it pushes that same image to GitHub Container Registry. |
+| `deploy_backend` | On `main`, points the Azure Container App at the image just pushed (`sha-<commit>` tag) and waits for `/actuator/health` to report `UP` |
 | `deploy_frontend` | Deploys to Azure Static Web Apps: production from `main`, a preview environment for each pull request |
 
 The tests run on the JVM, but production runs a native image, which can build cleanly and still fail at runtime on missing reflection metadata. [`smoke-test.sh`](PetroTrend.Backend/scripts/smoke-test.sh) catches that: it starts the image next to a throwaway `postgres:17` and calls the main endpoints, `/v3/api-docs` and `/scalar`. To run it locally (the native build needs about 8 GB of RAM in Docker):
@@ -181,6 +182,8 @@ In production, the frontend and backend are on different domains, so two setting
 
 > [!WARNING]
 > If `VITE_API_BASE_URL` is missing when the frontend is built, the frontend sends API requests to the Static Web App instead of the backend, and they fail with 404.
+
+`deploy_backend` signs in to Azure with OpenID Connect, so no Azure password is stored in GitHub. It needs an app registration with a federated credential for this repository's `main` branch and the *Contributor* role on the `PetroTrend` resource group, and three repository secrets taken from it: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
 
 > [!NOTE]
 > GHCR creates a new package as private, even from a public repository. Make it public once under *Package settings → Change visibility*, or give the container app a `ghcr.io` registry login with a token that has `read:packages`.
