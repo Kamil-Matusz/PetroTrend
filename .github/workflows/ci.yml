@@ -11,8 +11,10 @@ on:
 permissions:
   contents: read
 
+# A merged PR's `closed` run has github.ref set to the base branch, so grouping PR runs by ref put
+# it next to the merge's push run on main and cancelled that push run, deploys included.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
